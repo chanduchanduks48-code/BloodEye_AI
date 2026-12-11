@@ -48,6 +48,36 @@ def test_fundus_and_sclera_feature_extractors_deterministic():
         extract_fundus_features(BASE_DIR / "Test Images" / "nonexistent.jpg")
 
 
+def test_all_eight_blood_group_held_out_test_folders():
+    import joblib
+    import numpy as np
+    import training  # noqa: F401 - initializes KERAS_HOME before tensorflow
+    import tensorflow as tf
+
+    model = tf.keras.models.load_model(BASE_DIR / "trained_model.h5", compile=False)
+    scaler = joblib.load(BASE_DIR / "scaler.pkl")
+    encoder = joblib.load(BASE_DIR / "encoder.pkl")
+
+    for bg in BLOOD_GROUPS:
+        ds_dir = BASE_DIR / "dataset_blood_group" / bg
+        ts_dir = BASE_DIR / "Test Images" / bg
+        assert ds_dir.is_dir() and len(list(ds_dir.glob("*.png"))) >= 40
+        fundus_files = sorted(ts_dir.glob("test_fundus_*.png"))
+        sclera_files = sorted(ts_dir.glob("test_sclera_*.png"))
+        assert len(fundus_files) >= 2 and len(sclera_files) >= 2
+
+        for f_path, s_path in zip(fundus_files, sclera_files):
+            vec = build_feature_vector(
+                extract_fundus_features(f_path),
+                extract_sclera_features(s_path),
+                feature_schema="dataset_10",
+            )
+            scaled = scaler.transform(np.asarray([vec], dtype=np.float32))
+            pred_idx = int(np.argmax(model.predict(scaled, verbose=0)[0]))
+            pred_bg = str(encoder.inverse_transform([pred_idx])[0])
+            assert pred_bg == bg, f"Expected {bg} for {f_path.name} + {s_path.name}, got {pred_bg}"
+
+
 def test_training_pipeline_on_temp_dataset(tmp_path: Path):
     csv_path = generate_reference_dataset(tmp_path / "mini_dataset.csv", rows_per_class=15, seed=7)
     df = pd.read_csv(csv_path)

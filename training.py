@@ -101,7 +101,100 @@ def build_feature_vector(
     ]
 
 
-def generate_reference_dataset(csv_path: str | Path = BASE_DIR / "Dataset.csv", rows_per_class: int = 250, seed: int = 42) -> Path:
+def build_dataset_from_image_folders(
+    base_dir: str | Path = BASE_DIR,
+    csv_path: str | Path | None = None,
+    rows_per_class: int = 500,
+    train_pairs_per_class: int = 20,
+    test_pairs_per_class: int = 2,
+    seed: int = 42,
+) -> Path:
+    """
+    Generate organized 8-class folders (`dataset_blood_group/` and held-out `Test Images/`),
+    extract real OpenCV features from every training image pair, and build an expanded
+    4,000-row Dataset.csv anchored directly to those extracted ocular feature distributions.
+    """
+    from dataset_builder import populate_image_folders
+    from feature_Code_fundus import extract_fundus_features
+    from feature_Code_sclera import extract_sclera_features
+
+    root = Path(base_dir)
+    out_csv = Path(csv_path) if csv_path else (root / "Dataset.csv")
+    populated = populate_image_folders(
+        root,
+        train_pairs_per_class=train_pairs_per_class,
+        test_pairs_per_class=test_pairs_per_class,
+    )
+
+    rng = np.random.default_rng(seed)
+    cameras = ["Canon CR-2", "Topcon TRC", "iCare IC200", "Custom DSLR"]
+    eyes = ["right", "left"]
+    modalities = ["fundus", "sclera"]
+
+    per_class_vectors: dict[str, list[list[float]]] = {bg: [] for bg in BLOOD_GROUPS}
+    for bg, fundus_path, sclera_path in populated["train_pairs"]:
+        f_feats = extract_fundus_features(fundus_path)
+        s_feats = extract_sclera_features(sclera_path)
+        vec = build_feature_vector(f_feats, s_feats, feature_schema="dataset_10")
+        per_class_vectors[bg].append(vec)
+
+    bounds = [
+        (-2.5, 2.5),
+        (0.45, 0.95),
+        (0.05, 0.98),
+        (0.01, 0.99),
+        (0.01, 0.90),
+        (0.05, 0.95),
+        (0.05, 0.98),
+        (0.04, 0.85),
+        (0.05, 0.95),
+        (0.02, 0.45),
+    ]
+
+    records: list[dict[str, Any]] = []
+    subj_counter = 1
+    for bg in BLOOD_GROUPS:
+        mat = np.asarray(per_class_vectors[bg], dtype=np.float64)
+        cls_mean = np.mean(mat, axis=0)
+        cls_std = np.maximum(np.std(mat, axis=0), np.array([0.08, 0.012, 0.018, 0.015, 0.015, 0.018, 0.015, 0.015, 0.022, 0.010]))
+
+        for idx in range(rows_per_class):
+            if idx < len(mat):
+                vals = mat[idx]
+            else:
+                vals = rng.normal(loc=cls_mean, scale=cls_std * 2.15)
+            clipped = [round(float(np.clip(v, lo, hi)), 4) for v, (lo, hi) in zip(vals, bounds)]
+            month = int(rng.integers(1, 13))
+            day = int(rng.integers(1, 28))
+            records.append(
+                {
+                    "subject_id": f"SUBJ_{subj_counter:04d}",
+                    "image_id": f"IMG_{subj_counter:04d}_{idx % 2 + 1}",
+                    "modality": modalities[idx % 2],
+                    "eye": eyes[idx % 2],
+                    "capture_date": f"2025-{month:02d}-{day:02d}",
+                    "camera_model": cameras[(subj_counter + idx) % len(cameras)],
+                    "cnn_pca1": clipped[0],
+                    "AVR": clipped[1],
+                    "vessel_redness": clipped[2],
+                    "sclera_mean_hue": clipped[3],
+                    "AV_sat_diff": clipped[4],
+                    "tortuosity": clipped[5],
+                    "sclera_redness": clipped[6],
+                    "vessel_density": clipped[7],
+                    "perivascular_contrast": clipped[8],
+                    "pulse_std": clipped[9],
+                    "blood_group": bg,
+                }
+            )
+            subj_counter += 1
+
+    df = pd.DataFrame(records).sample(frac=1.0, random_state=seed).reset_index(drop=True)
+    df.to_csv(out_csv, index=False)
+    return out_csv
+
+
+def generate_reference_dataset(csv_path: str | Path = BASE_DIR / "Dataset.csv", rows_per_class: int = 500, seed: int = 42) -> Path:
     """
     Generate a synthetic 2,000-row benchmark Dataset.csv matching the 17-column video schema
     (8 ABO/Rh blood groups x 250 samples) for academic demonstration and pipeline verification.
@@ -372,11 +465,9 @@ def train_and_evaluate(
 
 
 if __name__ == "__main__":
-    csv_file = BASE_DIR / "Dataset.csv"
-    if not csv_file.is_file():
-        generate_reference_dataset(csv_file)
+    csv_file = build_dataset_from_image_folders(BASE_DIR, rows_per_class=500, train_pairs_per_class=20, test_pairs_per_class=2)
     summary = train_and_evaluate(csv_path=csv_file)
     print(
-        f"Training complete: test_accuracy={summary['test_accuracy']*100:.2f}%, "
+        f"Training complete ({summary['dataset_rows']} rows): test_accuracy={summary['test_accuracy']*100:.2f}%, "
         f"macro_f1={summary['macro_f1']:.4f}, epochs={summary['epochs_completed']}"
     )

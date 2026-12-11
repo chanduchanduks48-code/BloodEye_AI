@@ -24,8 +24,13 @@ BloodEye (`BloodGroup App`) is a Flask + SQLite + TensorFlow/Keras + OpenCV web 
 
 ---
 
-## Reference Dataset Note
-Because the proprietary clinical dataset shown in the reference demonstration is not publicly distributed, `Dataset.csv` included here is a **2,000-row reference benchmark dataset** matching the 17-column schema (`subject_id`, `image_id`, `modality`, `eye`, `capture_date`, `camera_model`, 10 ocular features, `blood_group`) for demonstration and automated testing. You can upload any compatible CSV dataset on the **Training** (`/train`) page to retrain the model and regenerate charts dynamically.
+## Reference Dataset & Sample Folders Note
+Because the proprietary clinical dataset shown in the reference demonstration is not publicly distributed, this repository includes:
+- `dataset_blood_group/{A+, A-, B+, B-, AB+, AB-, O+, O-}/`: 320 synthetic benchmark retinal fundus & sclera images (20 pairs per class across all 8 ABO/Rh blood types).
+- `Test Images/{A+, A-, B+, B-, AB+, AB-, O+, O-}/`: 32 held-out test images (2 fundus + 2 sclera per class) for testing all 8 predictions end-to-end.
+- `Dataset.csv`: 4,000-row (500 per class) 17-column dataset generated from the extracted OpenCV features of `dataset_blood_group/`.
+
+> **Important Scientific Note:** These images and `Dataset.csv` are synthetic demonstration benchmarks for testing the ML pipeline. Smartphone/camera eye photos are not clinically validated to determine a real person's biological blood group; always confirm blood groups via standard laboratory serological testing.
 
 ---
 

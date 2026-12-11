@@ -34,8 +34,11 @@
       <form id="fundusForm" method="POST" enctype="multipart/form-data">
         <div class="mb-3">
           <input id="fundusFileInput" name="file" type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" class="form-control bg-light text-dark" required />
-          <div class="form-text text-light opacity-75">
-            Supported: PNG, JPG, JPEG (sample images available in <code>Test Images/</code>)
+          <div class="form-text text-light opacity-90">
+            Supported: PNG, JPG, JPEG. Test folders for all 8 blood types are in <code>Test Images/A+/</code> through <code>Test Images/O-/</code> (choose <code>test_fundus_*.png</code>).
+          </div>
+          <div class="small mt-1 p-2 rounded bg-dark bg-opacity-50 text-warning">
+            Note: Use a retinal fundus image here (not a smartphone face/eye photo). Real biological blood typing requires a clinical laboratory serological test.
           </div>
         </div>
         <button id="fundusSubmitBtn" type="submit" class="btn-extract-grad">
