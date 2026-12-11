@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Project Working - Bloodgroup Prediction{% endblock %}
+
+{% block content %}
+<div class="working-bg">
+  <div class="working-grad-box">
+    <div class="text-center mb-4">
+      <h1 class="h2 fw-bold text-white mb-2">Project Workflow</h1>
+      <p class="text-light opacity-90 mb-0">End-to-end non-invasive ocular blood group classification pipeline</p>
+    </div>
+
+    <div class="workflow-list">
+      <div class="workflow-step-card">
+        <h3>1. Image Acquisition</h3>
+        <p>Collect Retinal Fundus and Ocular Sclera images through the two-step web upload interface.</p>
+      </div>
+      <div class="workflow-step-card">
+        <h3>2. Preprocessing</h3>
+        <p>Resize images to 224&times;224, apply green-channel CLAHE contrast enhancement, and normalize intensity.</p>
+      </div>
+      <div class="workflow-step-card">
+        <h3>3. Feature Extraction</h3>
+        <p>Compute 5 Fundus and 5 Sclera vascular &amp; chromatic biomarkers using OpenCV and Gabor-PCA projections.</p>
+      </div>
+      <div class="workflow-step-card">
+        <h3>4. Feature Combination</h3>
+        <p>Merge all 10 extracted ocular attributes into a unified multi-modal subject feature vector.</p>
+      </div>
+      <div class="workflow-step-card">
+        <h3>5. Model Input</h3>
+        <p>Standardize the 10-element feature vector using the saved StandardScaler (<code>scaler.pkl</code>).</p>
+      </div>
+      <div class="workflow-step-card">
+        <h3>6. Prediction</h3>
+        <p>Run the trained Keras Sequential Deep Learning model (<code>trained_model.h5</code>) across 8 blood groups.</p>
+      </div>
+      <div class="workflow-step-card">
+        <h3>7. Evaluation</h3>
+        <p>Measure accuracy, loss curves, and 8&times;8 confusion matrix on the independent 20% test split.</p>
+      </div>
+      <div class="workflow-step-card">
+        <h3>8. Result Display</h3>
+        <p>Present the 10 combined biomarkers alongside the predicted ABO/Rh blood group and save to SQLite.</p>
+      </div>
+    </div>
+
+    <div class="text-center mb-3 mt-4">
+      <h2 class="h3 fw-bold text-white mb-1">Features Used for Prediction</h2>
+      <p class="small text-light opacity-90 mb-0">
+        Core ocular vascular, chromatic, and morphological descriptors referenced in the workflow
+      </p>
+    </div>
+
+    <div class="features-three-grid">
+      <div class="feature-def-card">
+        <h4>1. Fundus Vessel Density</h4>
+        <p>Fraction of the retinal fundus field of view occupied by segmented micro-vessels (<code>fundus_vessel_density</code>).</p>
+      </div>
+      <div class="feature-def-card">
+        <h4>2. Fundus Tortuosity</h4>
+        <p>Geometric curvature and directional variation along retinal arterial and venous branches (<code>fundus_tortuosity</code>).</p>
+      </div>
+      <div class="feature-def-card">
+        <h4>3. Optic Disc Diameter</h4>
+        <p>Central retinal vascular reference captured in Gabor-PCA structural encoding (<code>fundus_cnn_pca1</code>).</p>
+      </div>
+      <div class="feature-def-card">
+        <h4>4. Macula Brightness</h4>
+        <p>Illumination and vascular redness intensity ratio across the retinal fundus ROI (<code>fundus_vessel_redness</code>).</p>
+      </div>
+      <div class="feature-def-card">
+        <h4>5. Retinal Ridge Count</h4>
+        <p>Arteriovenous caliber ratio and fine-vs-coarse branching density (<code>fundus_AVR</code>).</p>
+      </div>
+      <div class="feature-def-card">
+        <h4>6. Sclera Redness Index</h4>
+        <p>Mean vascular redness signal across the segmented white scleral surface (<code>sclera_redness</code>).</p>
+      </div>
+      <div class="feature-def-card">
+        <h4>7. Sclera Texture Contrast</h4>
+        <p>Perivascular edge gradient RMS contrast around scleral vessels (<code>sclera_perivascular_contrast</code>).</p>
+      </div>
+      <div class="feature-def-card">
+        <h4>8. Sclera Blue-Yellow Ratio</h4>
+        <p>Normalized HSV chromatic hue shift across the scleral tissue ROI (<code>sclera_mean_hue</code>).</p>
+      </div>
+      <div class="feature-def-card">
+        <h4>9. Age</h4>
+        <p>Subject-level physiological metadata context paired alongside scleral AVR variation (<code>sclera_AVR</code>).</p>
+      </div>
+      <div class="feature-def-card">
+        <h4>10. Body Mass Index (BMI)</h4>
+        <p>Systemic physiological factor mapped alongside scleral convolutional PCA encoding (<code>sclera_cnn_pca1</code>).</p>
+      </div>
+    </div>
+
+    <div class="text-center mt-4">
+      <a href="{{ url_for('fundus_upload') }}" class="btn-magenta">Start Two-Step Prediction</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

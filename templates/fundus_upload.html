@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Fundus Upload - Bloodgroup Prediction{% endblock %}
+
+{% block content %}
+<div class="upload-page-bg fundus-bg">
+  <div class="upload-grad-card">
+    <div class="upload-preview-pane">
+      <div id="fundusDefaultSvg" class="{% if image_url %}d-none{% endif %} text-center">
+        <svg width="210" height="190" viewBox="0 0 220 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M18 100C48 52 78 32 110 32C142 32 172 52 202 100C172 148 142 168 110 168C78 168 48 148 18 100Z" fill="#450a0a" stroke="#f472b6" stroke-width="3.5"/>
+          <circle cx="110" cy="100" r="46" fill="#dc2626" fill-opacity="0.7" stroke="#fb7185" stroke-width="3"/>
+          <circle cx="110" cy="100" r="18" fill="#1e1b4b" stroke="#38bdf8" stroke-width="2.5"/>
+          <!-- Magnifying glass -->
+          <circle cx="136" cy="116" r="36" fill="rgba(56, 189, 248, 0.14)" stroke="#38bdf8" stroke-width="4.5"/>
+          <line x1="162" y1="142" x2="196" y2="176" stroke="#38bdf8" stroke-width="8" stroke-linecap="round"/>
+        </svg>
+        <div class="small text-light opacity-75 mt-2">Retinal Fundus Preview</div>
+      </div>
+
+      <img id="fundusPreviewImg" src="{{ image_url or '' }}" alt="Uploaded Fundus Image Preview" class="{% if not image_url %}d-none{% endif %}" />
+
+      <div id="fundusScanOverlay" class="scan-overlay">
+        <div class="scan-ring"></div>
+        <div>Scanning Fundus Image...</div>
+      </div>
+    </div>
+
+    <div class="text-white">
+      <h1 class="h2 fw-bold mb-2">Fundus Image Upload</h1>
+      <p class="text-light opacity-90 mb-3">Upload your retinal fundus image</p>
+
+      <div id="fundusErrBox" class="alert alert-danger py-2 small d-none"></div>
+
+      <form id="fundusForm" method="POST" enctype="multipart/form-data">
+        <div class="mb-3">
+          <input id="fundusFileInput" name="file" type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" class="form-control bg-light text-dark" required />
+          <div class="form-text text-light opacity-75">
+            Supported: PNG, JPG, JPEG (sample images available in <code>Test Images/</code>)
+          </div>
+        </div>
+        <button id="fundusSubmitBtn" type="submit" class="btn-extract-grad">
+          Extract Features
+        </button>
+      </form>
+
+      <div id="fundusFeaturesBox" class="extracted-white-box {% if not features %}d-none{% endif %}">
+        <div class="fw-bold text-dark mb-2">Extracted Features:</div>
+        <div id="fundusFeaturesList">
+          {% if features %}
+            {% for key, val in features|dictsort %}
+              <div class="extracted-kv">
+                <span>{{ key }}</span>
+                <strong>{{ "%.4f"|format(val) }}</strong>
+              </div>
+            {% endfor %}
+          {% endif %}
+        </div>
+        <a id="nextScleraBtn" href="{{ url_for('sclera_upload') }}" class="btn btn-primary w-100 mt-3 fw-semibold">
+          Next Step: Upload Sclera Image &rarr;
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const fundusInput = document.getElementById("fundusFileInput");
+  const fundusPreviewImg = document.getElementById("fundusPreviewImg");
+  const fundusDefaultSvg = document.getElementById("fundusDefaultSvg");
+  const fundusForm = document.getElementById("fundusForm");
+  const fundusOverlay = document.getElementById("fundusScanOverlay");
+  const fundusBtn = document.getElementById("fundusSubmitBtn");
+  const fundusErrBox = document.getElementById("fundusErrBox");
+  const fundusBox = document.getElementById("fundusFeaturesBox");
+  const fundusList = document.getElementById("fundusFeaturesList");
+
+  fundusInput.addEventListener("change", () => {
+    const file = fundusInput.files && fundusInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      fundusPreviewImg.src = ev.target.result;
+      fundusPreviewImg.classList.remove("d-none");
+      fundusDefaultSvg.classList.add("d-none");
+    };
+    reader.readAsDataURL(file);
+  });
+
+  fundusForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!fundusInput.files || !fundusInput.files.length) return;
+
+    fundusErrBox.classList.add("d-none");
+    fundusOverlay.classList.add("active");
+    fundusBtn.disabled = true;
+    fundusBtn.textContent = "Processing...";
+
+    const formData = new FormData(fundusForm);
+    try {
+      const res = await fetch("{{ url_for('fundus_upload') }}", {
+        method: "POST",
+        headers: { "X-Requested-With": "XMLHttpRequest" },
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Feature extraction failed.");
+
+      if (data.image_url) {
+        fundusPreviewImg.src = data.image_url;
+        fundusPreviewImg.classList.remove("d-none");
+        fundusDefaultSvg.classList.add("d-none");
+      }
+
+      const sortedKeys = Object.keys(data.features).sort();
+      fundusList.innerHTML = sortedKeys
+        .map((k) => `<div class="extracted-kv"><span>${k}</span><strong>${Number(data.features[k]).toFixed(4)}</strong></div>`)
+        .join("");
+      fundusBox.classList.remove("d-none");
+    } catch (err) {
+      fundusErrBox.textContent = err.message;
+      fundusErrBox.classList.remove("d-none");
+    } finally {
+      fundusOverlay.classList.remove("active");
+      fundusBtn.disabled = false;
+      fundusBtn.textContent = "Extract Features";
+    }
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Analysis Dashboard - Bloodgroup Prediction{% endblock %}
+
+{% block content %}
+<div class="chart-dashboard-bg">
+  <div class="chart-container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+      <div>
+        <h1 class="h2 fw-bold text-white mb-1">Blood Group Feature Analysis</h1>
+        <p class="small text-secondary mb-0">
+          Interactive feature averages across blood groups from <code>Dataset.csv</code> ({{ chart_data.total_records }} records)
+        </p>
+      </div>
+      <a href="{{ url_for('fundus_upload') }}" class="btn-magenta">Run Live Prediction</a>
+    </div>
+
+    <!-- Section 1: Retinal Fundus Image Features -->
+    <h2 class="h4 fw-bold text-info mb-3">Retinal Fundus Image Features</h2>
+    <div class="row g-4 mb-5">
+      <div class="col-md-6">
+        <div class="chart-card">
+          <h3>CNN PCA1 Score</h3>
+          <canvas id="chartCnnPca1" height="175"></canvas>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="chart-card">
+          <h3>AVR (Arteriovenous Ratio)</h3>
+          <canvas id="chartAvr" height="175"></canvas>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="chart-card">
+          <h3>Vessel Redness</h3>
+          <canvas id="chartVesselRedness" height="175"></canvas>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="chart-card">
+          <h3>AV Saturation Difference</h3>
+          <canvas id="chartAvSatDiff" height="175"></canvas>
+        </div>
+      </div>
+      <div class="col-12">
+        <div class="chart-card">
+          <h3>Tortuosity</h3>
+          <canvas id="chartTortuosity" height="110"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 2: Sclera Eye Image Features -->
+    <h2 class="h4 fw-bold text-info mb-3">Sclera Eye Image Features</h2>
+    <div class="row g-4">
+      <div class="col-md-6">
+        <div class="chart-card">
+          <h3>Sclera Mean Hue</h3>
+          <canvas id="chartScleraHue" height="175"></canvas>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="chart-card">
+          <h3>Sclera Redness</h3>
+          <canvas id="chartScleraRedness" height="175"></canvas>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="chart-card">
+          <h3>Vessel Density</h3>
+          <canvas id="chartVesselDensity" height="175"></canvas>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="chart-card">
+          <h3>Perivascular Contrast</h3>
+          <canvas id="chartPerivascular" height="175"></canvas>
+        </div>
+      </div>
+      <div class="col-12">
+        <div class="chart-card">
+          <h3>Pulse Standard Deviation</h3>
+          <canvas id="chartPulseStd" height="110"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/chart.umd.min.js') }}"></script>
+<script>
+  const payload = {{ chart_data | tojson }};
+  const labels = payload.labels;
+  const s = payload.series;
+
+  const pinkCyanPalette = [
+    "#ec4899", "#f43f5e", "#a855f7", "#3b82f6",
+    "#06b6d4", "#22d3ee", "#10b981", "#f59e0b"
+  ];
+
+  function barGradient(ctx) {
+    const grad = ctx.createLinearGradient(0, 0, 0, 260);
+    grad.addColorStop(0, "#ec4899");
+    grad.addColorStop(1, "#06b6d4");
+    return grad;
+  }
+
+  function makeCartesianChart(canvasId, type, label, dataValues, fillArea = false) {
+    const canvas = document.getElementById(canvasId);
+    const ctx = canvas.getContext("2d");
+    const grad = barGradient(ctx);
+    new Chart(ctx, {
+      type,
+      data: {
+        labels,
+        datasets: [{
+          label,
+          data: dataValues,
+          backgroundColor: fillArea ? "rgba(34, 211, 238, 0.25)" : grad,
+          borderColor: type === "line" ? "#22d3ee" : "#f472b6",
+          borderWidth: 2,
+          fill: fillArea,
+          tension: 0.35,
+          borderRadius: type === "bar" ? 6 : 0,
+        }]
+      },
+      options: {
+        plugins: { legend: { labels: { color: "#e2e8f0" } } },
+        scales: {
+          x: { ticks: { color: "#cbd5e1" }, grid: { color: "rgba(148,163,184,0.12)" } },
+          y: { ticks: { color: "#cbd5e1" }, grid: { color: "rgba(148,163,184,0.12)" } },
+        }
+      }
+    });
+  }
+
+  function makeRadialChart(canvasId, type, label, dataValues) {
+    new Chart(document.getElementById(canvasId), {
+      type,
+      data: {
+        labels,
+        datasets: [{
+          label,
+          data: dataValues,
+          backgroundColor: pinkCyanPalette.slice(0, labels.length),
+          borderColor: "#0f172a",
+          borderWidth: 2,
+        }]
+      },
+      options: {
+        plugins: { legend: { position: "right", labels: { color: "#e2e8f0" } } }
+      }
+    });
+  }
+
+  makeCartesianChart("chartCnnPca1", "bar", "Mean CNN PCA1", s.cnn_pca1);
+  makeCartesianChart("chartAvr", "line", "Mean AVR", s.AVR, true);
+  makeCartesianChart("chartVesselRedness", "bar", "Mean Vessel Redness", s.vessel_redness);
+  makeRadialChart("chartAvSatDiff", "pie", "AV Saturation Diff", s.AV_sat_diff);
+  makeCartesianChart("chartTortuosity", "line", "Mean Tortuosity", s.tortuosity, true);
+
+  makeCartesianChart("chartScleraHue", "bar", "Mean Sclera Hue", s.sclera_mean_hue);
+  makeRadialChart("chartScleraRedness", "doughnut", "Mean Sclera Redness", s.sclera_redness);
+  makeCartesianChart("chartVesselDensity", "bar", "Mean Vessel Density", s.vessel_density);
+  makeCartesianChart("chartPerivascular", "line", "Perivascular Contrast", s.perivascular_contrast, false);
+  makeCartesianChart("chartPulseStd", "bar", "Pulse Standard Deviation", s.pulse_std);
+</script>
+{% endblock %}

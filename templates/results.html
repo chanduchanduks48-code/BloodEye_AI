@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Results - Bloodgroup Prediction{% endblock %}
+
+{% block content %}
+<div class="results-bg">
+  <div class="results-grad-container">
+    <div class="text-center">
+      <h1 class="h2 fw-bold text-white mb-1">Prediction Results</h1>
+      <p class="small text-light opacity-90 mb-0">Multi-modal ocular vascular &amp; chromatic classification summary</p>
+    </div>
+
+    <div class="results-split-grid">
+      <!-- Left: Combined Features -->
+      <div class="results-white-panel">
+        <h2 class="h5 fw-bold text-dark mb-1">Combined Features</h2>
+        <div class="small text-secondary mb-2">5 Retinal Fundus + 5 Ocular Sclera biomarkers</div>
+
+        <div class="combined-subgrid">
+          {% for key, val in combined_features.items() %}
+            <div class="combined-subcard">
+              <div class="label">{{ key }}</div>
+              <div class="val">{{ "%.4f"|format(val) }}</div>
+            </div>
+          {% endfor %}
+        </div>
+
+        {% if fundus_image_url or sclera_image_url %}
+          <div class="row g-2 mt-3">
+            {% if fundus_image_url %}
+              <div class="col-6 text-center">
+                <div class="small text-secondary mb-1">Fundus Input</div>
+                <img src="{{ fundus_image_url }}" alt="Fundus Input" class="img-fluid rounded border" style="max-height:95px;" />
+              </div>
+            {% endif %}
+            {% if sclera_image_url %}
+              <div class="col-6 text-center">
+                <div class="small text-secondary mb-1">Sclera Input</div>
+                <img src="{{ sclera_image_url }}" alt="Sclera Input" class="img-fluid rounded border" style="max-height:95px;" />
+              </div>
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Right: Predicted Blood Group -->
+      <div class="results-white-panel d-flex flex-column align-items-center justify-content-center text-center">
+        <h2 class="h5 fw-bold text-dark mb-3">Predicted Blood Group</h2>
+
+        <!-- Red circular icon (blood drop over hand) -->
+        <div class="mb-2">
+          <svg width="108" height="108" viewBox="0 0 110 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="55" cy="55" r="50" fill="#fee2e2" stroke="#ef4444" stroke-width="4"/>
+            <path d="M55 21C55 21 71 39 71 50C71 58.837 63.837 66 55 66C46.163 66 39 58.837 39 50C39 39 55 21 55 21Z" fill="#dc2626"/>
+            <path d="M30 76C36 72 45 73 53 76H70C75 76 79 79 79 82C79 85 75 87 69 87H42L30 82V76Z" fill="#b91c1c"/>
+          </svg>
+        </div>
+
+        <div class="blood-group-badge">{{ predicted_blood_group }}</div>
+        <p class="text-secondary mb-3">Prediction made based on combined fundus &amp; sclera features.</p>
+
+        <div class="alert alert-warning py-2 px-3 small text-start w-100 mb-3">
+          <strong>Research Notice:</strong> Experimental AI prediction only. Standard clinical laboratory serological testing is required to confirm ABO and Rh blood groups.
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 justify-content-center">
+          <a href="{{ url_for('fundus_upload') }}" class="btn btn-primary fw-semibold">Predict Another</a>
+          <a href="{{ url_for('chart') }}" class="btn btn-outline-secondary fw-semibold">View Feature Analysis</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

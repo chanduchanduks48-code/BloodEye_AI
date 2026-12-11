@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Train Model - Bloodgroup Prediction{% endblock %}
+
+{% block content %}
+<div class="train-bg">
+  <div class="train-split-card">
+    <!-- Left panel: Purple Brain + Blue AI Chip Graphic -->
+    <div class="train-left-art">
+      <svg width="240" height="220" viewBox="0 0 240 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="brainGrad" x1="20" y1="20" x2="210" y2="190" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#c084fc"/>
+            <stop offset="1" stop-color="#7c3aed"/>
+          </linearGradient>
+        </defs>
+        <!-- Circuit traces -->
+        <path d="M25 85H60M25 135H60M180 85H215M180 135H215M120 20V46M120 174V200" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="25" cy="85" r="5" fill="#22d3ee"/>
+        <circle cx="25" cy="135" r="5" fill="#22d3ee"/>
+        <circle cx="215" cy="85" r="5" fill="#22d3ee"/>
+        <circle cx="215" cy="135" r="5" fill="#22d3ee"/>
+        <!-- Brain silhouette -->
+        <path d="M84 52C64 52 50 68 50 88C44 96 44 114 52 124C50 144 66 164 88 164H152C174 164 190 144 188 124C196 114 196 96 190 88C190 68 176 52 156 52C146 42 132 40 120 46C108 40 94 42 84 52Z" fill="url(#brainGrad)" fill-opacity="0.32" stroke="#c084fc" stroke-width="3.5"/>
+        <!-- Blue AI Chip -->
+        <rect x="86" y="76" width="68" height="68" rx="14" fill="#0f172a" stroke="#38bdf8" stroke-width="3.5"/>
+        <text x="120" y="119" text-anchor="middle" fill="#38bdf8" font-size="28" font-weight="800" font-family="sans-serif">AI</text>
+      </svg>
+      <div class="mt-3 text-info fw-semibold">Deep Learning Sequential MLP</div>
+      <div class="small text-secondary mt-1">
+        StandardScaler + LabelEncoder + EarlyStopping (max 150 epochs)
+      </div>
+      {% if model_meta and model_meta.test_accuracy is defined %}
+        <div class="mt-3 px-3 py-2 rounded bg-dark border border-info border-opacity-25 small text-light">
+          Current Active Accuracy: <strong class="text-info">{{ "%.2f"|format(model_meta.test_accuracy * 100) }}%</strong>
+          ({{ model_meta.dataset_rows }} rows, {{ model_meta.epochs_completed }} epochs)
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Right panel: Blue-Pink-Green Gradient Form -->
+    <div class="train-right-panel">
+      <h1 class="h2 fw-bold mb-2">Model Retraining</h1>
+      <p class="small text-light opacity-90 mb-4">
+        Upload a CSV dataset (with the 10 ocular features and <code>blood_group</code> column) or leave blank to retrain using the workspace <code>Dataset.csv</code>.
+      </p>
+
+      <form id="trainForm" method="POST" enctype="multipart/form-data">
+        <div class="mb-3">
+          <label for="datasetFileInput" class="form-label fw-semibold">Upload Dataset</label>
+          <input id="datasetFileInput" name="dataset" type="file" accept=".csv" class="form-control bg-light text-dark" />
+        </div>
+        <div class="mb-4">
+          <label for="epochsInput" class="form-label fw-semibold">Max Epochs (with EarlyStopping)</label>
+          <input id="epochsInput" name="epochs" type="number" min="10" max="200" value="150" class="form-control bg-light text-dark" />
+        </div>
+        <button id="startTrainBtn" type="submit" class="btn btn-light text-dark fw-bold w-100 py-2">
+          Start Retraining
+        </button>
+      </form>
+
+      <div id="trainStatusBox" class="alert alert-light text-dark mt-3 mb-0 d-none">
+        <div id="trainStatusText" class="fw-semibold"></div>
+        <div id="trainActionWrap" class="mt-2 d-none">
+          <a href="{{ url_for('analysis') }}" class="btn btn-sm btn-primary fw-semibold">Open Accuracy &amp; Confusion Matrix</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const trainForm = document.getElementById("trainForm");
+  const startBtn = document.getElementById("startTrainBtn");
+  const statusBox = document.getElementById("trainStatusBox");
+  const statusText = document.getElementById("trainStatusText");
+  const actionWrap = document.getElementById("trainActionWrap");
+
+  trainForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    startBtn.disabled = true;
+    startBtn.textContent = "Training in progress...";
+    statusBox.className = "alert alert-info text-dark mt-3 mb-0";
+    statusBox.classList.remove("d-none");
+    actionWrap.classList.add("d-none");
+    statusText.textContent = "Training started. Please wait...";
+
+    const formData = new FormData(trainForm);
+    try {
+      const res = await fetch("{{ url_for('train') }}", {
+        method: "POST",
+        headers: { "X-Requested-With": "XMLHttpRequest" },
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Training failed.");
+
+      statusBox.className = "alert alert-success text-dark mt-3 mb-0";
+      const accPct = data.summary && data.summary.test_accuracy !== undefined
+        ? ` (Test Accuracy: ${(data.summary.test_accuracy * 100).toFixed(2)}%, Epochs: ${data.summary.epochs_completed})`
+        : "";
+      statusText.textContent = `${data.message}${accPct}`;
+      actionWrap.classList.remove("d-none");
+    } catch (err) {
+      statusBox.className = "alert alert-danger text-dark mt-3 mb-0";
+      statusText.textContent = err.message;
+    } finally {
+      startBtn.disabled = false;
+      startBtn.textContent = "Start Retraining";
+    }
+  });
+</script>
+{% endblock %}

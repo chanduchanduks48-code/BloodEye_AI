@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Sclera Upload - Bloodgroup Prediction{% endblock %}
+
+{% block content %}
+<div class="upload-page-bg sclera-bg">
+  <div class="upload-grad-card">
+    <div class="upload-preview-pane">
+      <div id="scleraDefaultSvg" class="{% if image_url %}d-none{% endif %} text-center">
+        <svg width="210" height="190" viewBox="0 0 220 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M16 100C46 52 78 32 110 32C142 32 174 52 204 100C174 148 142 168 110 168C78 168 46 148 16 100Z" fill="#f8fafc" stroke="#ec4899" stroke-width="3.5"/>
+          <path d="M35 100C52 88 64 90 76 96M45 114C60 112 70 118 82 112M185 100C168 86 156 90 144 96M176 116C162 110 150 116 140 112" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="110" cy="100" r="36" fill="#0284c7" stroke="#0ea5e9" stroke-width="2.5"/>
+          <circle cx="110" cy="100" r="16" fill="#020617"/>
+        </svg>
+        <div class="small text-light opacity-75 mt-2">Ocular Sclera Preview</div>
+      </div>
+
+      <img id="scleraPreviewImg" src="{{ image_url or '' }}" alt="Uploaded Sclera Image Preview" class="{% if not image_url %}d-none{% endif %}" />
+
+      <div id="scleraScanOverlay" class="scan-overlay">
+        <div class="scan-ring"></div>
+        <div>Scanning Image...</div>
+      </div>
+    </div>
+
+    <div class="text-white">
+      <h1 class="h2 fw-bold mb-2">Sclera Image Upload</h1>
+      <p class="text-light opacity-90 mb-3">Upload your eye sclera image</p>
+
+      <div id="scleraErrBox" class="alert alert-danger py-2 small d-none"></div>
+
+      <form id="scleraForm" method="POST" enctype="multipart/form-data">
+        <div class="mb-3">
+          <input id="scleraFileInput" name="file" type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" class="form-control bg-light text-dark" required />
+          <div class="form-text text-light opacity-75">
+            Supported: PNG, JPG, JPEG (sample sclera photos available in <code>Test Images/</code>)
+          </div>
+        </div>
+        <button id="scleraSubmitBtn" type="submit" class="btn-extract-grad">
+          Extract Features
+        </button>
+      </form>
+
+      <div id="scleraFeaturesBox" class="extracted-white-box {% if not features %}d-none{% endif %}">
+        <div class="fw-bold text-dark mb-2">Extracted Features:</div>
+        <div id="scleraFeaturesList">
+          {% if features %}
+            {% for key, val in features|dictsort %}
+              <div class="extracted-kv">
+                <span>{{ key }}</span>
+                <strong>{{ "%.4f"|format(val) }}</strong>
+              </div>
+            {% endfor %}
+          {% endif %}
+        </div>
+        <a id="viewResultsBtn" href="{{ url_for('results') }}" class="btn btn-success w-100 mt-3 fw-semibold">
+          View Final Results &rarr;
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const scleraInput = document.getElementById("scleraFileInput");
+  const scleraPreviewImg = document.getElementById("scleraPreviewImg");
+  const scleraDefaultSvg = document.getElementById("scleraDefaultSvg");
+  const scleraForm = document.getElementById("scleraForm");
+  const scleraOverlay = document.getElementById("scleraScanOverlay");
+  const scleraBtn = document.getElementById("scleraSubmitBtn");
+  const scleraErrBox = document.getElementById("scleraErrBox");
+  const scleraBox = document.getElementById("scleraFeaturesBox");
+  const scleraList = document.getElementById("scleraFeaturesList");
+
+  scleraInput.addEventListener("change", () => {
+    const file = scleraInput.files && scleraInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      scleraPreviewImg.src = ev.target.result;
+      scleraPreviewImg.classList.remove("d-none");
+      scleraDefaultSvg.classList.add("d-none");
+    };
+    reader.readAsDataURL(file);
+  });
+
+  scleraForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!scleraInput.files || !scleraInput.files.length) return;
+
+    scleraErrBox.classList.add("d-none");
+    scleraOverlay.classList.add("active");
+    scleraBtn.disabled = true;
+    scleraBtn.textContent = "Processing...";
+
+    const formData = new FormData(scleraForm);
+    try {
+      const res = await fetch("{{ url_for('sclera_upload') }}", {
+        method: "POST",
+        headers: { "X-Requested-With": "XMLHttpRequest" },
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Feature extraction failed.");
+
+      if (data.image_url) {
+        scleraPreviewImg.src = data.image_url;
+        scleraPreviewImg.classList.remove("d-none");
+        scleraDefaultSvg.classList.add("d-none");
+      }
+
+      const sortedKeys = Object.keys(data.features).sort();
+      scleraList.innerHTML = sortedKeys
+        .map((k) => `<div class="extracted-kv"><span>${k}</span><strong>${Number(data.features[k]).toFixed(4)}</strong></div>`)
+        .join("");
+      scleraBox.classList.remove("d-none");
+    } catch (err) {
+      scleraErrBox.textContent = err.message;
+      scleraErrBox.classList.remove("d-none");
+    } finally {
+      scleraOverlay.classList.remove("active");
+      scleraBtn.disabled = false;
+      scleraBtn.textContent = "Extract Features";
+    }
+  });
+</script>
+{% endblock %}

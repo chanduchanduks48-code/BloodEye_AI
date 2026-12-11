@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Home - Bloodgroup Prediction{% endblock %}
+
+{% block content %}
+<section class="home-hero">
+  <div class="home-watermark">
+    <svg width="620" height="360" viewBox="0 0 620 360" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M40 180C125 65 215 20 310 20C405 20 495 65 580 180C495 295 405 340 310 340C215 340 125 295 40 180Z" stroke="#ef4444" stroke-width="6"/>
+      <circle cx="310" cy="180" r="102" stroke="#f87171" stroke-width="5"/>
+      <circle cx="310" cy="180" r="46" fill="#dc2626"/>
+      <path d="M90 180C140 140 185 130 220 140M530 180C480 140 435 130 400 140M115 210C160 225 190 220 225 205M505 210C460 225 430 220 395 205" stroke="#fca5a5" stroke-width="2.5"/>
+    </svg>
+  </div>
+
+  <div class="home-hero-content">
+    <span class="home-tag">NON-INVASIVE DIAGNOSTIC MACHINE LEARNING</span>
+    <h1 class="home-title">Predicting Blood Group through Eye Image Analysis</h1>
+    <p class="home-desc">
+      BloodEye introduces a non-invasive, contact-free machine learning workflow that analyzes ocular images
+      combining Retinal Fundus and Sclera photographs to explore 8-class ABO/Rh blood group classification
+      (A+, A-, B+, B-, AB+, AB-, O+, O-).
+    </p>
+    <p class="home-desc">
+      By extracting 10 vascular and chromatic biomarkers with OpenCV, scaling features via StandardScaler,
+      and classifying patterns through a trained Keras Deep Learning model, the platform delivers rapid
+      prediction outputs, accuracy/confusion-matrix analysis, and feature dashboards.
+    </p>
+
+    <div class="home-four-grid">
+      <div class="home-glass-card">
+        <h3>DATA PREPROCESSING</h3>
+        <p>Standardizes image resolution, enhances vascular contrast via CLAHE, and scales extracted numeric features using StandardScaler.</p>
+      </div>
+      <div class="home-glass-card">
+        <h3>FEATURE EXTRACTION</h3>
+        <p>Extracts 5 Retinal Fundus features and 5 Sclera vascular/chromatic biomarkers automatically using OpenCV and Gabor-PCA projections.</p>
+      </div>
+      <div class="home-glass-card">
+        <h3>BLOOD GROUP PREDICTION</h3>
+        <p>Combines all 10 extracted ocular features into a Deep Neural Network to classify across all 8 ABO/Rh blood groups in seconds.</p>
+      </div>
+      <div class="home-glass-card">
+        <h3>TRAINING &amp; ANALYSIS</h3>
+        <p>Supports CSV dataset retraining with EarlyStopping, confusion matrix generation, accuracy/loss plots, and Chart.js visualizations.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="home-lower-section">
+  <div class="home-lower-grid">
+    <div class="home-white-card">
+      <div>
+        <h2>Predictive Diagnostics</h2>
+        <p class="text-secondary small">
+          Run the guided two-step ocular upload pipeline to inspect extracted retinal and scleral biomarkers and generate an instant blood group prediction.
+        </p>
+        <ul>
+          <li><span class="check-dot">&#10003;</span>Step 1: Retinal Fundus image upload &amp; 5-feature extraction</li>
+          <li><span class="check-dot">&#10003;</span>Step 2: Ocular Sclera image upload &amp; 5-feature extraction</li>
+          <li><span class="check-dot">&#10003;</span>Combined 10-feature classification across 8 ABO/Rh classes</li>
+        </ul>
+      </div>
+      <a class="btn-magenta" href="{{ url_for('fundus_upload' if is_logged_in else 'login') }}">VIEW DETAILS</a>
+    </div>
+
+    <div class="home-white-card">
+      <div>
+        <h2>Health Insights</h2>
+        <p class="text-secondary small">
+          Explore model accuracy curves, 8-class confusion matrix evaluation, and interactive Chart.js distributions across every blood group.
+        </p>
+        <ul>
+          <li><span class="check-dot">&#10003;</span>Model Accuracy &amp; Loss curves from Keras training</li>
+          <li><span class="check-dot">&#10003;</span>10-chart Retinal Fundus &amp; Sclera feature dashboard</li>
+          <li><span class="check-dot">&#10003;</span>One-click model retraining from custom Dataset CSV</li>
+        </ul>
+      </div>
+      <a class="btn-magenta" href="{{ url_for('chart' if is_logged_in else 'register') }}">VIEW DETAILS</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

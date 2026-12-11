@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Bloodgroup Prediction{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons.min.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+  <header class="bg-navbar">
+    <div class="bg-navbar-inner">
+      <a class="bg-brand" href="{{ url_for('index') }}">
+        <svg width="28" height="28" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <circle cx="18" cy="18" r="16" fill="rgba(255,255,255,0.18)" stroke="#ffffff" stroke-width="1.8"/>
+          <path d="M18 8C18 8 25 16.5 25 21.5C25 25.366 21.866 28.5 18 28.5C14.134 28.5 11 25.366 11 21.5C11 16.5 18 8 18 8Z" fill="#ffffff"/>
+          <circle cx="18" cy="21" r="3" fill="#ff2e7a"/>
+        </svg>
+        <span>BloodGroup App</span>
+      </a>
+
+      <nav class="bg-nav-links" aria-label="Main navigation">
+        <a class="bg-nav-link {% if request.endpoint == 'index' %}active{% endif %}" href="{{ url_for('index') }}">Home</a>
+        {% if is_logged_in %}
+          <a class="bg-nav-link {% if request.endpoint == 'working' %}active{% endif %}" href="{{ url_for('working') }}">Working</a>
+          <a class="bg-nav-link {% if request.endpoint in ['fundus_upload', 'sclera_upload', 'results'] %}active{% endif %}" href="{{ url_for('fundus_upload') }}">Prediction</a>
+          <a class="bg-nav-link {% if request.endpoint == 'analysis' %}active{% endif %}" href="{{ url_for('analysis') }}">Accuracy</a>
+          <a class="bg-nav-link {% if request.endpoint == 'chart' %}active{% endif %}" href="{{ url_for('chart') }}">Analysis</a>
+          <a class="bg-nav-link {% if request.endpoint == 'train' %}active{% endif %}" href="{{ url_for('train') }}">Training</a>
+          <a class="bg-nav-link" href="{{ url_for('logout') }}">Logout ({{ logged_in_user }})</a>
+        {% else %}
+          <a class="bg-nav-link {% if request.endpoint == 'login' %}active{% endif %}" href="{{ url_for('login') }}">Login</a>
+          <a class="bg-nav-link {% if request.endpoint == 'register' %}active{% endif %}" href="{{ url_for('register') }}">Register</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="bg-main">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="bg-flash-wrap">
+          {% for category, msg in messages %}
+            <div class="alert alert-{{ category if category in ['success', 'danger', 'warning', 'info'] else 'info' }} alert-dismissible fade show mb-2" role="alert">
+              {{ msg }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="bg-footer">
+    <div>&copy; 2025 BloodGroup Prediction System</div>
+    <small>Experimental academic &amp; research prototype — confirm blood groups with clinical serological testing.</small>
+  </footer>
+
+  <script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

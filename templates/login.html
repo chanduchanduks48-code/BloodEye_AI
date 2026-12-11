@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Login - Bloodgroup Prediction{% endblock %}
+
+{% block content %}
+<div class="auth-page login-bg">
+  <svg class="auth-bg-svg" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" fill="none">
+    <path d="M260 140H340V260L420 500H180L260 260V140Z" stroke="#f87171" stroke-width="3.5"/>
+    <path d="M840 160H960V240L1030 520H770L840 240V160Z" stroke="#fb7185" stroke-width="3.5"/>
+    <rect x="520" y="130" width="160" height="390" rx="26" stroke="#fda4af" stroke-width="3"/>
+    <line x1="120" y1="540" x2="1080" y2="540" stroke="#ef4444" stroke-width="2" stroke-dasharray="10 8"/>
+  </svg>
+
+  <div class="auth-grad-card">
+    <h1>Login to Your Account</h1>
+    <form method="POST" action="{{ url_for('login') }}">
+      <div class="mb-3">
+        <label for="loginUsername" class="form-label fw-semibold">Username</label>
+        <input id="loginUsername" name="username" type="text" class="auth-input" placeholder="Enter username" required />
+      </div>
+      <div class="mb-4">
+        <label for="loginPassword" class="form-label fw-semibold">Password</label>
+        <input id="loginPassword" name="password" type="password" class="auth-input" placeholder="Enter password" required />
+      </div>
+      <button type="submit" class="btn-auth-submit">Login</button>
+    </form>
+    <div class="text-center mt-3 small">
+      Need an account? <a href="{{ url_for('register') }}" class="text-white fw-bold">Register now</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
